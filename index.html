@@ -131,16 +131,16 @@
     </main>
   </div>
 
-  <!-- AUTH MODAL -->
+  <!-- AUTH MODAL (PASSWORTLOSER LOGIN PER MAGIC LINK) -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-noryxDark border border-zinc-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-5">
-      <h2 id="authModalTitle" class="text-base font-extrabold mb-4">Anmelden / Registrieren</h2>
-      <form onsubmit="submitAuthForm(event)" class="space-y-3.5">
-        <input id="authEmailInput" type="email" required placeholder="E-Mail" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-        <input id="authPasswordInput" type="password" required placeholder="Passwort" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
-        <button type="submit" class="w-full py-3 rounded-xl bg-noryxPink font-bold text-white text-sm">Absenden</button>
+      <h2 id="authModalTitle" class="text-base font-extrabold mb-2">Passwortlose Anmeldung</h2>
+      <p class="text-xs text-zinc-400 mb-4">Gib deine E-Mail-Adresse ein. Du erhältst einen sicheren Einmal-Link (Magic Link) zum Einloggen.</p>
+      <form onsubmit="submitMagicLinkAuth(event)" class="space-y-3.5">
+        <input id="authEmailInput" type="email" required placeholder="name@beispiel.de" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
+        <button type="submit" class="w-full py-3 rounded-xl bg-noryxPink font-bold text-white text-sm shadow-lg shadow-noryxPink/25 transition">Magic Link senden</button>
       </form>
-      <button onclick="closeAuthModal()" class="mt-3 text-xs text-zinc-400 w-full text-center">Schließen</button>
+      <button onclick="closeAuthModal()" class="mt-3 text-xs text-zinc-400 w-full text-center hover:text-white transition">Schließen</button>
     </div>
   </div>
 
@@ -149,20 +149,28 @@
     <div class="bg-noryxDark border border-zinc-800 rounded-3xl w-full max-w-lg p-5 space-y-4">
       <h2 class="text-base font-extrabold text-noryxPink">Video in Supabase hochladen</h2>
       <input id="videoFileInput" type="file" accept="video/*" class="text-xs text-zinc-400 w-full" />
-      <textarea id="uploadCaptionInput" rows="2" placeholder="Beschreibung..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white"></textarea>
+      <textarea id="uploadCaptionInput" rows="2" placeholder="Beschreibung..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-noryxCyan"></textarea>
       <div class="flex gap-2">
-        <button onclick="closeUploadModal()" class="flex-1 py-2 bg-zinc-800 rounded-xl text-xs">Abbrechen</button>
-        <button onclick="handleVideoUpload(event)" class="flex-1 py-2 bg-noryxPink text-white rounded-xl text-xs font-bold">Hochladen</button>
+        <button onclick="closeUploadModal()" class="flex-1 py-2 bg-zinc-800 rounded-xl text-xs font-semibold hover:bg-zinc-700 transition">Abbrechen</button>
+        <button onclick="handleVideoUpload(event)" class="flex-1 py-2 bg-noryxPink text-white rounded-xl text-xs font-bold hover:brightness-110 transition">Hochladen</button>
       </div>
     </div>
   </div>
 
-  <!-- JAVASCRIPT MIT DIREKTER SUPABASE ANBINDUNG -->
+  <!-- JAVASCRIPT MIT AUSFÜHRLICHEN ERKLÄRUNGEN -->
   <script>
-    // Trage hier deine Supabase-Daten ein:
+    /**
+     * 1. SUPABASE CLIENT INITIALISIERUNG
+     * Verbindet die Web-App direkt mit deinem Supabase-Projekt über die URL und den Public Key.
+     */
+    const SUPABASE_URL = 'https://ufwzhjpifyiwkgofpmqu.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_SVOiDGJs-JHoexqhfyKQpg_cgowVsOn';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const supabaseClient = window.supabase.createClient('https://ufwzhjpifyiwkgofpmqu.supabase.co', 'sb_publishable_SVoIDGJs-JHoexqhfyKQpg_cgowVsOn');
-
+    /**
+     * 2. GLOBALER APP-ZUSTAND (STATE)
+     * Speichert temporär den aktuellen Benutzer, die geladenen Videos und UI-Einstellungen.
+     */
     const state = {
       currentUser: null,
       videos: [],
@@ -170,23 +178,42 @@
       followingIds: new Set()
     };
 
+    /**
+     * 3. INITIALISIERUNG BEIM LADEN DER SEITE
+     * - Prüft, ob der Nutzer bereits eingeloggt ist (oder über einen geklickten Magic-Link zurückkehrt).
+     * - Lädt die Video-Clips aus der Datenbank.
+     */
     document.addEventListener('DOMContentLoaded', async () => {
-      // Aktuellen Auth-User abrufen
-      const { data: { user } } = await supabaseClient.auth.getUser();
-      if (user) {
-        state.currentUser = user;
+      // Prüfen, ob eine aktive Session existiert
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        state.currentUser = session.user;
       }
+
+      // Lauscht im Hintergrund auf Auth-Änderungen (z.B. wenn der Magic-Link in der Mail geklickt wurde)
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session) {
+          state.currentUser = session.user;
+          updateAuthUI();
+          alert('Erfolgreich angemeldet!');
+        }
+      });
+
       await loadVideosFromSupabase();
       updateAuthUI();
     });
 
+    /**
+     * 4. DATENBANK-ABFRAGE (VIDEOS LADEN)
+     * Holt alle Clips absteigend sortiert aus der Supabase-Tabelle 'clips'.
+     */
     async function loadVideosFromSupabase() {
       const container = document.getElementById('videoFeedContainer');
       
       try {
         const { data, error } = await supabaseClient
           .from('clips')
-          .select('*, users:creator_id(username, display_name)')
+          .select('*')
           .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -195,10 +222,14 @@
         renderFeed();
       } catch (err) {
         console.error('Fehler beim Laden:', err);
-        container.innerHTML = `<div class="h-full flex items-center justify-center text-center p-6 text-xs text-red-400">Fehler beim Laden aus Supabase. Prüfe deine Tabellen.</div>`;
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-center p-6 text-xs text-red-400">Fehler beim Laden aus Supabase.</div>`;
       }
     }
 
+    /**
+     * 5. FEED RENDERN
+     * Zeichnet die Videos in den vertikalen TikTok-ähnlichen Snap-Feed.
+     */
     function renderFeed() {
       const container = document.getElementById('videoFeedContainer');
       let list = state.videos;
@@ -231,6 +262,10 @@
       `).join('');
     }
 
+    /**
+     * 6. NAVIGATION ZWISCHEN HAUPTANSICHTEN
+     * Steuert, welche Ansicht (Feed, Entdecken, Posteingang, Profil) sichtbar ist.
+     */
     function switchMainView(view, tab = null) {
       ['feed', 'discover', 'inbox', 'profile'].forEach(id => {
         document.getElementById(`view-${id}`).classList.toggle('hidden', id !== view);
@@ -244,59 +279,76 @@
       renderFeed();
     }
 
+    /**
+     * 7. PROFIL-ANSICHT ANZEIGEN
+     * Zeigt die Daten des angemeldeten Benutzers oder den Login-Button.
+     */
     function renderProfileView() {
       const c = document.getElementById('profileViewContainer');
       if (!state.currentUser) {
-        c.innerHTML = `<div class="text-center py-16"><h2 class="text-lg font-bold mb-3">Profil</h2><button onclick="openAuthModal()" class="px-6 py-2.5 bg-noryxPink font-bold text-xs rounded-xl">Anmelden</button></div>`;
+        c.innerHTML = `<div class="text-center py-16"><h2 class="text-lg font-bold mb-3">Profil</h2><button onclick="openAuthModal()" class="px-6 py-2.5 bg-noryxPink font-bold text-xs rounded-xl shadow-lg">Anmelden</button></div>`;
       } else {
-        c.innerHTML = `<div class="text-center py-10"><h2 class="text-xl font-extrabold">${state.currentUser.email}</h2><p class="text-xs text-zinc-400 mt-1">Direkt über Supabase verbunden</p><button onclick="handleLogout()" class="mt-4 px-4 py-2 bg-zinc-800 text-xs rounded-lg">Abmelden</button></div>`;
+        c.innerHTML = `<div class="text-center py-10"><h2 class="text-xl font-extrabold">${state.currentUser.email}</h2><p class="text-xs text-zinc-400 mt-1">Über Supabase authentifiziert</p><button onclick="handleLogout()" class="mt-4 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs rounded-lg transition">Abmelden</button></div>`;
       }
     }
 
+    /**
+     * 8. AUTHENTIFIZIERUNG: MAGIC LINK SENDEN (PASSWORTLOS)
+     * Schickt einen temporären Einmal-Link an die E-Mail des Nutzers.
+     */
+    async function submitMagicLinkAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmailInput').value.trim();
+
+      // Supabase sendet den sicheren Einmal-Link per E-Mail
+      const { error } = await supabaseClient.auth.signInWithOtp({
+        email: email,
+        options: {
+          emailRedirectTo: window.location.origin // Leitet den Nutzer nach Klick zurück auf die Website
+        }
+      });
+
+      if (error) {
+        alert('Fehler beim Senden des Links: ' + error.message);
+        return;
+      }
+
+      closeAuthModal();
+      alert('Magic Link wurde gesendet! Prüfe dein E-Mail-Postfach. (Der Link loggt dich nach dem Klick automatisch ein und verfällt sofort).');
+    }
+
+    /**
+     * 9. LOGOUT
+     * Beendet die Supabase-Sitzung des aktuellen Nutzers.
+     */
     async function handleLogout() {
       await supabaseClient.auth.signOut();
       state.currentUser = null;
       switchMainView('feed', 'foryou');
       updateAuthUI();
+      alert('Erfolgreich abgemeldet.');
     }
 
     function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
     function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
 
-    async function submitAuthForm(e) {
-      e.preventDefault();
-      const email = document.getElementById('authEmailInput').value;
-      const password = document.getElementById('authPasswordInput').value;
-
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) {
-        // Falls Account nicht existiert, registrieren
-        const { data: regData, error: regError } = await supabaseClient.auth.signUp({ email, password });
-        if (regError) {
-          alert('Fehler: ' + regError.message);
-          return;
-        }
-        state.currentUser = regData.user;
-      } else {
-        state.currentUser = data.user;
-      }
-
-      closeAuthModal();
-      updateAuthUI();
-      alert('Erfolgreich angemeldet!');
-    }
-
     function updateAuthUI() {
       const box = document.getElementById('desktopAuthBox');
       if (box) {
         if (!state.currentUser) {
-          box.innerHTML = `<button onclick="openAuthModal()" class="w-full py-2 rounded-lg bg-zinc-800 text-xs font-bold text-white">Anmelden</button>`;
+          box.innerHTML = `<button onclick="openAuthModal()" class="w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition">Anmelden</button>`;
         } else {
           box.innerHTML = `<div class="text-xs font-bold text-zinc-300 truncate">Eingeloggt: ${state.currentUser.email}</div>`;
         }
       }
     }
 
+    /**
+     * 10. VIDEO-UPLOAD FUNKTION
+     * - Lädt die Videodatei in den Supabase Storage Bucket ('clips') hoch.
+     * - Holt die öffentliche URL des Videos.
+     * - Speichert den Metadatensatz in der Supabase Datenbank-Tabelle 'clips'.
+     */
     function handleUploadEntry() {
       if (!state.currentUser) { openAuthModal(); return; }
       document.getElementById('uploadModal').classList.remove('hidden');
@@ -318,19 +370,19 @@
       const fileName = `${Date.now()}_${file.name}`;
 
       try {
-        // 1. Video in Supabase Storage hochladen
-        const { data: storageData, error: storageError } = await supabaseClient.storage
-          .from('clips') // Name deines Supabase Buckets
+        // Schritt A: Datei in Supabase Storage hochladen
+        const { error: storageError } = await supabaseClient.storage
+          .from('clips')
           .upload(fileName, file);
 
         if (storageError) throw storageError;
 
-        // 2. Öffentliche URL abrufen
+        // Schritt B: Öffentliche URL der Datei abrufen
         const { data: { publicUrl } } = supabaseClient.storage
           .from('clips')
           .getPublicUrl(fileName);
 
-        // 3. Datenbankeintrag in Tabelle 'clips' erstellen
+        // Schritt C: Datensatz in der 'clips' Tabelle speichern
         const { error: dbError } = await supabaseClient
           .from('clips')
           .insert([{
