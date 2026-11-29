@@ -55,7 +55,7 @@
           </div>
           <div>
             <span class="font-extrabold text-xl tracking-tight">Noryx</span>
-            <span class="block text-[10px] text-noryxCyan">Mit Zahlencode-Login</span>
+            <span class="block text-[10px] text-noryxCyan">Direkt mit Supabase verbunden</span>
           </div>
         </div>
 
@@ -131,26 +131,51 @@
     </main>
   </div>
 
-  <!-- AUTH MODAL (Zahlen-Code Login) -->
+  <!-- AUTH MODAL (ANMELDEN & REGISTRIEREN) -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-noryxDark border border-zinc-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-5">
-      <h2 id="authModalTitle" class="text-base font-extrabold mb-2">Anmelden mit Zahlencode</h2>
       
-      <!-- Schritt 1: E-Mail eingeben -->
-      <form id="stepEmailForm" onsubmit="requestOtpCode(event)" class="space-y-3.5">
-        <p class="text-xs text-zinc-400">Gib deine E-Mail-Adresse ein, um einen 6-stelligen Code zu erhalten.</p>
-        <input id="authEmailInput" type="email" required placeholder="name@beispiel.de" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
-        <button type="submit" class="w-full py-3 rounded-xl bg-noryxPink font-bold text-white text-sm shadow-lg shadow-noryxPink/25 transition">Code senden</button>
+      <!-- Tabs für Anmelden / Registrieren -->
+      <div class="flex bg-zinc-900 p-1 rounded-xl mb-5 border border-zinc-800">
+        <button type="button" id="tabLoginBtn" onclick="setAuthMode('login')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-zinc-800 text-white transition">Anmelden</button>
+        <button type="button" id="tabRegisterBtn" onclick="setAuthMode('register')" class="flex-1 py-2 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition">Registrieren</button>
+      </div>
+
+      <!-- FORMULAR: ANMELDEN -->
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">E-Mail</label>
+          <input id="loginEmailInput" type="email" required placeholder="name@beispiel.de" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">Passwort</label>
+          <input id="loginPasswordInput" type="password" required placeholder="••••••••" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-noryxPink font-bold text-white text-sm shadow-lg shadow-noryxPink/25 transition">Einloggen</button>
       </form>
 
-      <!-- Schritt 2: Code eingeben (anfangs versteckt) -->
-      <form id="stepCodeForm" onsubmit="verifyOtpCode(event)" class="space-y-3.5 hidden">
-        <p class="text-xs text-zinc-400">Wir haben einen Code an deine E-Mail gesendet. Bitte gib ihn hier ein:</p>
-        <input id="authCodeInput" type="text" placeholder="123456" class="w-full text-center tracking-widest text-lg bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-noryxCyan" />
-        <button type="submit" class="w-full py-3 rounded-xl bg-noryxCyan font-bold text-black text-sm shadow-lg transition">Code bestätigen</button>
+      <!-- FORMULAR: REGISTRIEREN (Anzeigename, @Username, E-Mail, Passwort) -->
+      <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="space-y-3 hidden">
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">Anzeigename</label>
+          <input id="regDisplayNameInput" type="text" required placeholder="z. B. Max Mustermann" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">@Username</label>
+          <input id="regUsernameInput" type="text" required placeholder="@max" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">E-Mail</label>
+          <input id="regEmailInput" type="email" required placeholder="name@beispiel.de" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">Passwort (min. 6 Zeichen)</label>
+          <input id="regPasswordInput" type="password" minlength="6" required placeholder="••••••••" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-noryxCyan" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-noryxCyan font-bold text-black text-sm shadow-lg transition">Konto erstellen</button>
       </form>
 
-      <button onclick="closeAuthModal()" class="mt-3 text-xs text-zinc-400 w-full text-center hover:text-white transition">Schließen</button>
+      <button onclick="closeAuthModal()" class="mt-4 text-xs text-zinc-400 w-full text-center hover:text-white transition">Schließen</button>
     </div>
   </div>
 
@@ -167,26 +192,46 @@
     </div>
   </div>
 
-  <!-- JAVASCRIPT MIT OTP / ZAHLENCODE LOGIK -->
+  <!-- JAVASCRIPT -->
   <script>
-   const supabaseClient = window.supabase.createClient('https://ufwzhjpifyiwkgofpmqu.supabase.co', 'sb_publishable_SVoIDGJs-JHoexqhfyKQpg_cgowVsOn'); 
+    const SUPABASE_URL = 'https://ufwzhjpifyiwkgofpmqu.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_SVOiDGJs-JHoexqhfyKQpg_cgowVsOn';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const state = {
       currentUser: null,
+      profile: null,
       videos: [],
       feedTab: 'foryou',
-      followingIds: new Set(),
-      pendingEmail: ''
+      followingIds: new Set()
     };
 
     document.addEventListener('DOMContentLoaded', async () => {
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session) {
         state.currentUser = session.user;
+        await loadUserProfile(session.user);
       }
       await loadVideosFromSupabase();
       updateAuthUI();
     });
+
+    async function loadUserProfile(user) {
+      const { data } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (data) {
+        state.profile = data;
+      } else {
+        state.profile = {
+          display_name: user.user_metadata?.display_name || user.email.split('@')[0],
+          username: user.user_metadata?.username || '@' + user.email.split('@')[0]
+        };
+      }
+    }
 
     async function loadVideosFromSupabase() {
       const container = document.getElementById('videoFeedContainer');
@@ -228,8 +273,11 @@
         <article class="feed-snap-item bg-black flex items-center justify-center overflow-hidden">
           <div class="relative w-full h-full flex items-center justify-center bg-black">
             <video src="${video.video_url}" class="w-full h-full object-cover" loop playsinline autoplay muted></video>
-            <div class="absolute bottom-6 left-4 right-16 space-y-1.5 z-20">
-              <span class="font-extrabold text-sm">${video.username || '@creator'}</span>
+            <div class="absolute bottom-6 left-4 right-16 space-y-1 z-20">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sm">${video.display_name || video.username || '@creator'}</span>
+                ${video.username ? `<span class="text-xs text-noryxCyan font-medium">${video.username}</span>` : ''}
+              </div>
               <p class="text-xs text-white/90">${video.caption || ''}</p>
             </div>
           </div>
@@ -253,48 +301,96 @@
     function renderProfileView() {
       const c = document.getElementById('profileViewContainer');
       if (!state.currentUser) {
-        c.innerHTML = `<div class="text-center py-16"><h2 class="text-lg font-bold mb-3">Profil</h2><button onclick="openAuthModal()" class="px-6 py-2.5 bg-noryxPink font-bold text-xs rounded-xl shadow-lg">Anmelden</button></div>`;
+        c.innerHTML = `
+          <div class="text-center py-16">
+            <h2 class="text-lg font-bold mb-2">Profil</h2>
+            <p class="text-xs text-zinc-400 mb-4">Melde dich an oder erstelle ein Konto.</p>
+            <div class="flex justify-center gap-2">
+              <button onclick="openAuthModal('login')" class="px-5 py-2.5 bg-noryxPink font-bold text-xs rounded-xl shadow-lg">Anmelden</button>
+              <button onclick="openAuthModal('register')" class="px-5 py-2.5 bg-zinc-800 font-bold text-xs rounded-xl">Registrieren</button>
+            </div>
+          </div>`;
       } else {
-        c.innerHTML = `<div class="text-center py-10"><h2 class="text-xl font-extrabold">${state.currentUser.email}</h2><p class="text-xs text-zinc-400 mt-1">Eingeloggt mit Zahlencode</p><button onclick="handleLogout()" class="mt-4 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs rounded-lg transition">Abmelden</button></div>`;
+        const displayName = state.profile?.display_name || 'Nutzer';
+        const username = state.profile?.username || '@user';
+        c.innerHTML = `
+          <div class="text-center py-10">
+            <div class="w-20 h-20 rounded-full bg-zinc-800 border-2 border-noryxPink mx-auto mb-3 flex items-center justify-center text-2xl font-extrabold">
+              ${displayName.charAt(0).toUpperCase()}
+            </div>
+            <h2 class="text-xl font-extrabold">${displayName}</h2>
+            <p class="text-sm text-noryxCyan font-semibold mt-0.5">${username}</p>
+            <p class="text-xs text-zinc-500 mt-1">${state.currentUser.email}</p>
+            <button onclick="handleLogout()" class="mt-5 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs rounded-lg transition">Abmelden</button>
+          </div>`;
       }
     }
 
-    // 1. Schritt: E-Mail abschicken und OTP-Code anfordern
-    async function requestOtpCode(e) {
-      e.preventDefault();
-      const email = document.getElementById('authEmailInput').value.trim();
-      state.pendingEmail = email;
+    function setAuthMode(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
 
-      const { error } = await supabaseClient.auth.signInWithOtp({ email });
+      document.getElementById('tabLoginBtn').className = isLogin
+        ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-zinc-800 text-white transition'
+        : 'flex-1 py-2 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition';
 
-      if (error) {
-        alert('Fehler beim Senden des Codes: ' + error.message);
-        return;
-      }
-
-      // Ansicht im Modal umschalten: E-Mail-Formular ausblenden, Code-Eingabe einblenden
-      document.getElementById('stepEmailForm').classList.add('hidden');
-      document.getElementById('stepCodeForm').classList.remove('hidden');
-      document.getElementById('authModalTitle').textContent = 'Code eingeben';
+      document.getElementById('tabRegisterBtn').className = !isLogin
+        ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-zinc-800 text-white transition'
+        : 'flex-1 py-2 text-xs font-bold rounded-lg text-zinc-400 hover:text-white transition';
     }
 
-    // 2. Schritt: Eingegebenen Code verifizieren
-    async function verifyOtpCode(e) {
+    async function handleRegisterSubmit(e) {
       e.preventDefault();
-      const token = document.getElementById('authCodeInput').value.trim();
+      const displayName = document.getElementById('regDisplayNameInput').value.trim();
+      let username = document.getElementById('regUsernameInput').value.trim().toLowerCase();
+      const email = document.getElementById('regEmailInput').value.trim();
+      const password = document.getElementById('regPasswordInput').value;
 
-      const { data, error } = await supabaseClient.auth.verifyOtp({
-        email: state.pendingEmail,
-        token: token,
-        type: 'email'
+      if (!username.startsWith('@')) {
+        username = '@' + username;
+      }
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { display_name: displayName, username: username }
+        }
       });
 
       if (error) {
-        alert('Ungültiger Code: ' + error.message);
+        alert('Registrierungs-Fehler: ' + error.message);
+        return;
+      }
+
+      if (data.user) {
+        await supabaseClient
+          .from('profiles')
+          .insert([{ id: data.user.id, display_name: displayName, username: username }]);
+
+        state.currentUser = data.user;
+        state.profile = { display_name: displayName, username: username };
+        closeAuthModal();
+        updateAuthUI();
+        alert(`Willkommen ${displayName} (${username})! Dein Konto ist aktiv.`);
+      }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmailInput').value.trim();
+      const password = document.getElementById('loginPasswordInput').value;
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        alert('Anmelde-Fehler: ' + error.message);
         return;
       }
 
       state.currentUser = data.user;
+      await loadUserProfile(data.user);
       closeAuthModal();
       updateAuthUI();
       alert('Erfolgreich eingeloggt!');
@@ -303,18 +399,13 @@
     async function handleLogout() {
       await supabaseClient.auth.signOut();
       state.currentUser = null;
+      state.profile = null;
       switchMainView('feed', 'foryou');
       updateAuthUI();
-      alert('Erfolgreich abgemeldet.');
     }
 
-    function openAuthModal() {
-      // Modal zurücksetzen auf Schritt 1
-      document.getElementById('stepEmailForm').classList.remove('hidden');
-      document.getElementById('stepCodeForm').classList.add('hidden');
-      document.getElementById('authModalTitle').textContent = 'Anmelden mit Zahlencode';
-      document.getElementById('authEmailInput').value = '';
-      document.getElementById('authCodeInput').value = '';
+    function openAuthModal(mode = 'login') {
+      setAuthMode(mode);
       document.getElementById('authModal').classList.remove('hidden');
     }
 
@@ -324,15 +415,25 @@
       const box = document.getElementById('desktopAuthBox');
       if (box) {
         if (!state.currentUser) {
-          box.innerHTML = `<button onclick="openAuthModal()" class="w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition">Anmelden</button>`;
+          box.innerHTML = `
+            <div class="space-y-2">
+              <button onclick="openAuthModal('login')" class="w-full py-2 rounded-lg bg-noryxPink text-xs font-bold text-white transition">Anmelden</button>
+              <button onclick="openAuthModal('register')" class="w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition">Registrieren</button>
+            </div>`;
         } else {
-          box.innerHTML = `<div class="text-xs font-bold text-zinc-300 truncate">Eingeloggt: ${state.currentUser.email}</div>`;
+          const name = state.profile?.display_name || state.currentUser.email;
+          const handle = state.profile?.username || '';
+          box.innerHTML = `
+            <div class="text-xs">
+              <div class="font-bold text-white truncate">${name}</div>
+              <div class="text-noryxCyan text-[11px] truncate">${handle}</div>
+            </div>`;
         }
       }
     }
 
     function handleUploadEntry() {
-      if (!state.currentUser) { openAuthModal(); return; }
+      if (!state.currentUser) { openAuthModal('register'); return; }
       document.getElementById('uploadModal').classList.remove('hidden');
     }
 
@@ -366,9 +467,11 @@
           .from('clips')
           .insert([{
             creator_id: state.currentUser.id,
+            username: state.profile?.username || '@user',
+            display_name: state.profile?.display_name || 'Creator',
             video_url: publicUrl,
             caption: caption,
-            hashtags: ['#noryx', '#supabase'],
+            hashtags: ['#noryx'],
             sound_name: 'Originalton'
           }]);
 
@@ -376,7 +479,7 @@
 
         closeUploadModal();
         await loadVideosFromSupabase();
-        alert('Video erfolgreich gespeichert!');
+        alert('Video erfolgreich hochgeladen!');
       } catch (err) {
         alert('Upload-Fehler: ' + err.message);
       }
